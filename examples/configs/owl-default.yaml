@@ -1,0 +1,41 @@
+# Default config for generic OWL ontologies.
+#
+# Copy this file, adjust to your domain, and pass it to rdf-ingest or to
+# SP_INGEST_ONTOLOGY in Snowflake.
+
+# -- Namespace prefixes for readability; decomposition always uses full IRIs. --
+namespaces:
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  rdfs: "http://www.w3.org/2000/01/rdf-schema#"
+  owl: "http://www.w3.org/2002/07/owl#"
+  skos: "http://www.w3.org/2004/02/skos/core#"
+  xsd: "http://www.w3.org/2001/XMLSchema#"
+
+# -- Label predicates, in priority order (first match wins). ------------------
+label_predicates:
+  - "http://www.w3.org/2000/01/rdf-schema#label"
+  - "http://www.w3.org/2004/02/skos/core#prefLabel"
+
+# -- Optional allow-list of predicates that produce edges. --------------------
+# Leave empty to allow all (except excluded_predicates).
+included_predicates: []
+
+# -- Predicates to skip entirely (no node property, no edge). -----------------
+excluded_predicates: []
+
+# -- Optional rename map for rdf:type values. ---------------------------------
+# Example: map verbose class IRIs to short NODE_TYPE strings.
+type_to_node_type_mapping: {}
+
+# -- IRI regex filters ---------------------------------------------------------
+include_iri_patterns: []
+exclude_iri_patterns: []
+
+# -- Identity and merge knobs -------------------------------------------------
+node_id_strategy: hash        # 'hash' (md5 of IRI) or 'sequence'
+blank_nodes: skolemize         # 'skolemize' or 'skip'
+on_conflict: merge             # 'merge', 'overwrite', or 'error'
+primary_type_priority: []
+
+# -- Loader batch size --------------------------------------------------------
+chunk_size: 10000

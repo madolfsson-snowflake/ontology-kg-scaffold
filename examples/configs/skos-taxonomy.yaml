@@ -1,0 +1,55 @@
+# SKOS Taxonomy Mapping Config
+# -----------------------------------------------------------------------------
+# Tuned for SKOS (Simple Knowledge Organization System) taxonomies:
+# concept schemes, broader/narrower hierarchies, prefLabel / altLabel.
+#
+# If your source file is an OWL ontology, use owl-default.yaml instead.
+
+namespaces:
+  skos:  "http://www.w3.org/2004/02/skos/core#"
+  rdf:   "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  rdfs:  "http://www.w3.org/2000/01/rdf-schema#"
+  dcterms: "http://purl.org/dc/terms/"
+
+# SKOS uses prefLabel as the canonical name. Fall back to rdfs:label if missing.
+label_predicates:
+  - "http://www.w3.org/2004/02/skos/core#prefLabel"
+  - "http://www.w3.org/2000/01/rdf-schema#label"
+
+# SKOS has rich annotation predicates. Keep the useful ones in PROPERTIES,
+# skip the verbose ones.
+excluded_predicates:
+  - "http://www.w3.org/2004/02/skos/core#note"
+  - "http://www.w3.org/2004/02/skos/core#editorialNote"
+  - "http://www.w3.org/2004/02/skos/core#changeNote"
+  - "http://www.w3.org/2004/02/skos/core#historyNote"
+
+# Emit edges only for the SKOS semantic relationships you traverse.
+# Drop predicates you don't need (e.g. if you don't use skos:related, exclude it).
+predicate_to_edge_type_mapping:
+  "http://www.w3.org/2004/02/skos/core#broader":      "broader"
+  "http://www.w3.org/2004/02/skos/core#narrower":     "narrower"
+  "http://www.w3.org/2004/02/skos/core#related":      "related"
+  "http://www.w3.org/2004/02/skos/core#broaderTransitive":  "broader_transitive"
+  "http://www.w3.org/2004/02/skos/core#inScheme":     "in_scheme"
+  "http://www.w3.org/2004/02/skos/core#topConceptOf": "top_concept_of"
+
+# Give NODE_TYPE friendly values for concept schemes vs concepts.
+type_to_node_type_mapping:
+  "http://www.w3.org/2004/02/skos/core#Concept":          "concept"
+  "http://www.w3.org/2004/02/skos/core#ConceptScheme":    "concept_scheme"
+  "http://www.w3.org/2004/02/skos/core#Collection":       "collection"
+  "http://www.w3.org/2004/02/skos/core#OrderedCollection": "ordered_collection"
+
+# Typical SKOS files don't have blank nodes. If yours does, enable skolemization.
+blank_node_handling: "skolemize"
+
+# Most SKOS taxonomies are small -- disable include patterns by default.
+# Set these if your file imports external schemes you want to exclude.
+include_iri_patterns: []
+exclude_iri_patterns: []
+
+# Closure recommendation: build a closure over `broader` to answer
+# "all narrower concepts of X" as a JOIN. Example:
+#   <REPLACE_EDGE_TYPE> = 'broader'
+#   <REPLACE_ENTITY>    = 'CONCEPT'

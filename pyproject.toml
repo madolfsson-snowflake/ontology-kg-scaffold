@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rdf-ingest"
+version = "0.1.0"
+description = "Generic RDF/OWL ingestion scaffold for Snowflake knowledge graphs"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Marcus Adolfsson" }]
+keywords = ["snowflake", "rdf", "owl", "ontology", "knowledge-graph", "cortex"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+]
+dependencies = [
+    "rdflib>=7.0.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+snowflake = [
+    "snowflake-snowpark-python>=1.15.0",
+    "pandas>=2.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.4.0",
+]
+
+[project.scripts]
+rdf-ingest = "rdf_ingest.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rdf_ingest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

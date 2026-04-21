@@ -1,0 +1,185 @@
+# =============================================================================
+# Semantic View Template
+# -----------------------------------------------------------------------------
+# Snowflake Semantic Views power Cortex Analyst (natural-language SQL) by
+# giving the LLM a curated map of base tables, dimensions, facts, metrics,
+# and synonyms.
+#
+# This template is a minimal starting point for an ontology-driven model.
+# Replace <REPLACE_...> placeholders, add your data product tables as
+# additional logical tables, and run:
+#
+#     cortex reflect semantic_model/template.yaml \
+#         --target-schema <DATABASE>.<SCHEMA>
+#
+# to validate before deploying.
+# =============================================================================
+
+name: <REPLACE_MODEL_NAME>            # e.g. ONTOLOGY_KG
+description: >
+  Semantic model over the ontology knowledge graph. Exposes nodes, edges,
+  closure ancestors, and any linked data products for natural-language query.
+
+# ---------------------------------------------------------------------------
+# Base tables: the physical tables Cortex Analyst can read. Every reference
+# below (in dimensions, metrics, etc.) must resolve to one of these.
+# ---------------------------------------------------------------------------
+tables:
+  - name: nodes
+    description: Ontology entities.
+    base_table:
+      database: <REPLACE_DATABASE>
+      schema:   <REPLACE_SCHEMA>
+      table:    KG_NODE
+    primary_key:
+      columns: [NODE_ID]
+
+    # Dimensions: categorical columns used for grouping and filtering.
+    dimensions:
+      - name: iri
+        expr: IRI
+        data_type: TEXT
+        description: Full IRI of the ontology entity.
+      - name: label
+        expr: LABEL
+        data_type: TEXT
+        description: Human-friendly name.
+        synonyms: ["name", "title", "term"]
+      - name: node_type
+        expr: NODE_TYPE
+        data_type: ARRAY
+        description: rdf:type values for this node.
+        synonyms: ["category", "class", "kind"]
+
+    # Facts: numeric columns for metrics (often empty on KG_NODE).
+    facts: []
+
+    # Metrics: aggregations over facts. Default-populate with a count.
+    metrics:
+      - name: node_count
+        expr: COUNT(DISTINCT NODE_ID)
+        description: Distinct ontology entities.
+        synonyms: ["entity count", "term count"]
+
+  - name: edges
+    description: Ontology relationships (typed edges).
+    base_table:
+      database: <REPLACE_DATABASE>
+      schema:   <REPLACE_SCHEMA>
+      table:    KG_EDGE
+    primary_key:
+      columns: [EDGE_ID]
+    dimensions:
+      - name: edge_type
+        expr: EDGE_TYPE
+        data_type: TEXT
+        description: Predicate IRI (e.g., subClassOf).
+        synonyms: ["relationship", "predicate"]
+    metrics:
+      - name: edge_count
+        expr: COUNT(*)
+        description: Total edges.
+
+  # --------------------------------------------------------------------------
+  # Closure table. Required for hierarchical queries like
+  # "show data for all descendants of X".
+  # --------------------------------------------------------------------------
+  - name: class_closure
+    description: Precomputed transitive ancestors for the chosen predicate.
+    base_table:
+      database: <REPLACE_DATABASE>
+      schema:   <REPLACE_SCHEMA>
+      table:    KG_<REPLACE_ENTITY>_CLOSURE
+    dimensions:
+      - name: descendant_id
+        expr: DESCENDANT_ID
+        data_type: TEXT
+      - name: ancestor_id
+        expr: ANCESTOR_ID
+        data_type: TEXT
+      - name: hops
+        expr: HOPS
+        data_type: NUMBER
+
+  # --------------------------------------------------------------------------
+  # Example data product (DELETE or DUPLICATE this block for each of yours).
+  # --------------------------------------------------------------------------
+  # - name: <REPLACE_DATA_PRODUCT>
+  #   description: <one-line business description>
+  #   base_table:
+  #     database: <REPLACE_DATABASE>
+  #     schema:   <REPLACE_SCHEMA>
+  #     table:    <REPLACE_DATA_PRODUCT_TABLE>
+  #   primary_key:
+  #     columns: [<REPLACE_PRIMARY_KEY>]
+  #   dimensions:
+  #     - name: node_id
+  #       expr: NODE_ID
+  #       data_type: TEXT
+  #       description: FK to KG_NODE.NODE_ID.
+  #   facts:
+  #     - name: <REPLACE_NUMERIC_COLUMN>
+  #       expr: <REPLACE_NUMERIC_COLUMN>
+  #       data_type: NUMBER
+  #   metrics:
+  #     - name: total_<REPLACE_METRIC>
+  #       expr: SUM(<REPLACE_NUMERIC_COLUMN>)
+
+# ---------------------------------------------------------------------------
+# Relationships: how tables join. Cortex Analyst uses these when planning SQL.
+# ---------------------------------------------------------------------------
+relationships:
+  - name: edge_source_to_node
+    left_table: edges
+    right_table: nodes
+    relationship_columns:
+      - left_column:  SOURCE_NODE_ID
+        right_column: NODE_ID
+    join_type: inner
+
+  - name: edge_target_to_node
+    left_table: edges
+    right_table: nodes
+    relationship_columns:
+      - left_column:  TARGET_NODE_ID
+        right_column: NODE_ID
+    join_type: inner
+
+  - name: closure_descendant_to_node
+    left_table: class_closure
+    right_table: nodes
+    relationship_columns:
+      - left_column:  DESCENDANT_ID
+        right_column: NODE_ID
+    join_type: inner
+
+  - name: closure_ancestor_to_node
+    left_table: class_closure
+    right_table: nodes
+    relationship_columns:
+      - left_column:  ANCESTOR_ID
+        right_column: NODE_ID
+    join_type: inner
+
+# ---------------------------------------------------------------------------
+# Verified queries (sample questions). Cortex Analyst uses these as few-shot
+# exemplars. Add 5-10 covering your most common question patterns.
+# ---------------------------------------------------------------------------
+verified_queries:
+  - name: count_nodes_by_type
+    question: How many entities of each type are in the ontology?
+    sql: |
+      SELECT t.VALUE::STRING AS node_type, COUNT(*) AS n
+      FROM KG_NODE, LATERAL FLATTEN(input => NODE_TYPE) t
+      GROUP BY 1
+      ORDER BY n DESC
+
+  - name: descendants_of_label
+    question: List all descendants of <SOME_LABEL>.
+    sql: |
+      SELECT d.LABEL, c.HOPS
+      FROM KG_<REPLACE_ENTITY>_CLOSURE c
+      JOIN KG_NODE d ON d.NODE_ID = c.DESCENDANT_ID
+      JOIN KG_NODE a ON a.NODE_ID = c.ANCESTOR_ID
+      WHERE a.LABEL = '<SOME_LABEL>'
+      ORDER BY c.HOPS, d.LABEL

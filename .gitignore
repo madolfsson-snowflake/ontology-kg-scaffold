@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets & credentials
+.env
+.env.*
+!.env.example
+*.key
+*.p8
+*.pem
+credentials.json
+
+# Ontology source files — bring your own, do not commit
+*.owl
+*.rdf
+*.ttl
+*.nt
+*.n3
+*.jsonld
+# Allow small test fixtures explicitly
+!tests/fixtures/*.ttl
+!tests/fixtures/*.rdf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Deployment artifacts
+.vercel/
+*.zip
+
+# Logs
+*.log

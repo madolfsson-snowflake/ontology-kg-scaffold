@@ -1,0 +1,12 @@
+# Minimal config for the tiny fixture. Rely on defaults for everything else.
+namespaces:
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  rdfs: "http://www.w3.org/2000/01/rdf-schema#"
+  ex: "http://example.org/ont#"
+
+label_predicates:
+  - "http://www.w3.org/2000/01/rdf-schema#label"
+
+blank_nodes: skolemize
+on_conflict: merge
+node_id_strategy: hash

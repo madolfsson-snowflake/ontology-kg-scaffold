@@ -1,0 +1,19 @@
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex:    <http://example.org/ont#> .
+
+ex:Animal   rdf:type rdfs:Class ;
+            rdfs:label "Animal" .
+
+ex:Mammal   rdf:type rdfs:Class ;
+            rdfs:label "Mammal" ;
+            rdfs:subClassOf ex:Animal .
+
+ex:Dog      rdf:type rdfs:Class ;
+            rdfs:label "Dog" ;
+            rdfs:subClassOf ex:Mammal ;
+            ex:legs 4 .
+
+ex:Fido     rdf:type ex:Dog ;
+            rdfs:label "Fido" ;
+            ex:owner "Alice" .
